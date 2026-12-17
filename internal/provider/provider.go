@@ -5,6 +5,7 @@ package provider
 import (
 	"context"
 	"os"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
@@ -33,8 +34,12 @@ type CoraxProvider struct {
 
 // CoraxProviderModel describes the provider data model.
 type CoraxProviderModel struct {
-	APIEndpoint types.String `tfsdk:"api_endpoint"`
-	APIKey      types.String `tfsdk:"api_key"`
+	APIEndpoint  types.String `tfsdk:"api_endpoint"`
+	APIKey       types.String `tfsdk:"api_key"`
+	TokenURL     types.String `tfsdk:"token_url"`
+	ClientID     types.String `tfsdk:"client_id"`
+	ClientSecret types.String `tfsdk:"client_secret"`
+	Scopes       types.String `tfsdk:"scopes"`
 }
 
 func (p *CoraxProvider) Metadata(ctx context.Context, req provider.MetadataRequest, resp *provider.MetadataResponse) {
@@ -51,9 +56,25 @@ func (p *CoraxProvider) Schema(ctx context.Context, req provider.SchemaRequest, 
 				Optional:            true,
 			},
 			"api_key": schema.StringAttribute{
-				MarkdownDescription: "The API Key for the Corax API. Can also be set via CORAX_API_KEY environment variable.",
+				MarkdownDescription: "The API Key for the Corax API. Can also be set via CORAX_API_KEY environment variable. Mutually exclusive with service account authentication.",
 				Optional:            true,
 				Sensitive:           true,
+			},
+			"token_url": schema.StringAttribute{
+				MarkdownDescription: "OAuth token endpoint for service account authentication (Corax backend >= 2.429.0). Can also be set via CORAX_TOKEN_URL. Requires client_id and client_secret.",
+				Optional:            true,
+			},
+			"client_id": schema.StringAttribute{
+				MarkdownDescription: "OAuth service account client ID. Can also be set via CORAX_CLIENT_ID.",
+				Optional:            true,
+			},
+			"client_secret": schema.StringAttribute{
+				MarkdownDescription: "OAuth service account client secret. Can also be set via CORAX_CLIENT_SECRET.",
+				Optional:            true, Sensitive: true,
+			},
+			"scopes": schema.StringAttribute{
+				MarkdownDescription: "Space-separated OAuth scopes. Can also be set via CORAX_SCOPES. For Entra, use the backend API resource identifier followed by /.default.",
+				Optional:            true,
 			},
 		},
 	}
@@ -68,22 +89,26 @@ func (p *CoraxProvider) Configure(ctx context.Context, req provider.ConfigureReq
 		return
 	}
 
-	// Read configuration from environment variables if not set in config
-	if data.APIEndpoint.IsNull() || data.APIEndpoint.ValueString() == "" {
-		envEndpoint := os.Getenv("CORAX_API_ENDPOINT")
-		if envEndpoint != "" {
-			data.APIEndpoint = types.StringValue(envEndpoint)
-			tflog.Debug(ctx, "Using CORAX_API_ENDPOINT from environment variable")
+	// Values that are unknown during planning must not fall back to environment credentials.
+	for name, value := range map[string]*types.String{
+		"api_endpoint": &data.APIEndpoint, "api_key": &data.APIKey,
+		"token_url": &data.TokenURL, "client_id": &data.ClientID,
+		"client_secret": &data.ClientSecret, "scopes": &data.Scopes,
+	} {
+		if value.IsUnknown() {
+			resp.Diagnostics.AddError("Unknown Provider Configuration", "The provider attribute "+name+" must be known before configuring the Corax client.")
+			continue
+		}
+		if value.IsNull() || value.ValueString() == "" {
+			if env := os.Getenv("CORAX_" + strings.ToUpper(name)); env != "" {
+				*value = types.StringValue(env)
+			}
 		}
 	}
-
-	if data.APIKey.IsNull() || data.APIKey.ValueString() == "" {
-		envAPIKey := os.Getenv("CORAX_API_KEY")
-		if envAPIKey != "" {
-			data.APIKey = types.StringValue(envAPIKey)
-			tflog.Debug(ctx, "Using CORAX_API_KEY from environment variable")
-		}
+	if resp.Diagnostics.HasError() {
+		return
 	}
+	serviceAccount := data.TokenURL.ValueString() != "" || data.ClientID.ValueString() != "" || data.ClientSecret.ValueString() != "" || data.Scopes.ValueString() != ""
 
 	// Validate required configuration
 	if data.APIEndpoint.IsNull() || data.APIEndpoint.ValueString() == "" {
@@ -94,12 +119,15 @@ func (p *CoraxProvider) Configure(ctx context.Context, req provider.ConfigureReq
 		)
 	}
 
-	if data.APIKey.IsNull() || data.APIKey.ValueString() == "" {
-		resp.Diagnostics.AddError(
-			"Missing API Key Configuration",
-			"The provider cannot be configured without an API Key. "+
-				"Set the api_key attribute in the provider configuration or use the CORAX_API_KEY environment variable.",
-		)
+	if serviceAccount {
+		if data.APIKey.ValueString() != "" {
+			resp.Diagnostics.AddError("Conflicting Authentication Configuration", "Configure either api_key (CORAX_API_KEY) or service account credentials, not both. Unset the unused authentication environment variables.")
+		}
+		if strings.TrimSpace(data.TokenURL.ValueString()) == "" || strings.TrimSpace(data.ClientID.ValueString()) == "" || strings.TrimSpace(data.ClientSecret.ValueString()) == "" {
+			resp.Diagnostics.AddError("Incomplete Service Account Configuration", "Service account authentication requires token_url, client_id, and client_secret, or CORAX_TOKEN_URL, CORAX_CLIENT_ID, and CORAX_CLIENT_SECRET. Scopes are optional.")
+		}
+	} else if strings.TrimSpace(data.APIKey.ValueString()) == "" {
+		resp.Diagnostics.AddError("Missing Authentication Configuration", "Set api_key (CORAX_API_KEY), or configure a service account with token_url, client_id, and client_secret.")
 	}
 
 	if resp.Diagnostics.HasError() {
@@ -110,7 +138,13 @@ func (p *CoraxProvider) Configure(ctx context.Context, req provider.ConfigureReq
 	tflog.Debug(ctx, "Corax API Endpoint: "+data.APIEndpoint.ValueString())
 	// Do not log API key for security reasons, even at debug level.
 
-	client, err := coraxclient.NewClient(data.APIEndpoint.ValueString(), data.APIKey.ValueString())
+	var client *coraxclient.Client
+	var err error
+	if serviceAccount {
+		client, err = coraxclient.NewServiceAccountClient(data.APIEndpoint.ValueString(), data.TokenURL.ValueString(), data.ClientID.ValueString(), data.ClientSecret.ValueString(), strings.Fields(data.Scopes.ValueString()))
+	} else {
+		client, err = coraxclient.NewClient(data.APIEndpoint.ValueString(), data.APIKey.ValueString())
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to create Corax API client", err.Error())
 		return

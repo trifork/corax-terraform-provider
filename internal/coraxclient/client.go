@@ -40,11 +40,15 @@ type Client struct {
 
 // NewClient returns a new Corax API client.
 func NewClient(baseURLStr string, apiKey string) (*Client, error) {
-	if strings.TrimSpace(baseURLStr) == "" {
-		return nil, fmt.Errorf("baseURL cannot be empty")
-	}
 	if strings.TrimSpace(apiKey) == "" {
 		return nil, fmt.Errorf("apiKey cannot be empty")
+	}
+	return newClient(baseURLStr, apiKey, &http.Client{Timeout: defaultTimeout})
+}
+
+func newClient(baseURLStr, apiKey string, httpClient *http.Client) (*Client, error) {
+	if strings.TrimSpace(baseURLStr) == "" {
+		return nil, fmt.Errorf("baseURL cannot be empty")
 	}
 
 	parsedBaseURL, err := url.ParseRequestURI(baseURLStr)
@@ -61,9 +65,7 @@ func NewClient(baseURLStr string, apiKey string) (*Client, error) {
 		{URL: baseURLStr},
 	}
 	cfg.UserAgent = "terraform-provider-corax/0.0.1"
-	cfg.HTTPClient = &http.Client{
-		Timeout: defaultTimeout,
-	}
+	cfg.HTTPClient = httpClient
 
 	return &Client{
 		httpClient: cfg.HTTPClient,
@@ -74,8 +76,12 @@ func NewClient(baseURLStr string, apiKey string) (*Client, error) {
 	}, nil
 }
 
-// withAuth returns a context with the API key configured for authentication.
+// withAuth configures API key authentication. Service account authentication
+// is applied by the HTTP transport for every generated endpoint.
 func (c *Client) withAuth(ctx context.Context) context.Context {
+	if c.APIKey == "" {
+		return ctx
+	}
 	return context.WithValue(ctx, api.ContextAPIKeys, map[string]api.APIKey{
 		"APIKeyHeader": {Key: c.APIKey},
 	})
