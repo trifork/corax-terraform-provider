@@ -45,7 +45,56 @@ Then commit the changes to `go.mod` and `go.sum`.
 
 ## Using the provider
 
-Fill this in for each provider
+The provider supports a Corax API key or, with corax-backend >= 2.429.0,
+an OAuth service account using the client credentials flow.
+
+For API key authentication:
+
+```hcl
+provider "corax" {
+  api_endpoint = "https://api.corax.app"
+  # Set CORAX_API_KEY in the environment.
+}
+```
+
+For service account authentication with Microsoft Entra ID:
+
+```hcl
+provider "corax" {
+  api_endpoint = "https://api.corax.app"
+  token_url    = "https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/token"
+  client_id    = "<service-account-client-id>"
+  scopes       = "api://<backend-api-client-id>/.default"
+  # Set CORAX_CLIENT_SECRET in the environment.
+}
+```
+
+All settings support environment variables: `CORAX_API_ENDPOINT`, `CORAX_API_KEY`,
+`CORAX_TOKEN_URL`, `CORAX_CLIENT_ID`, `CORAX_CLIENT_SECRET`, and `CORAX_SCOPES`.
+Nonempty provider attributes override their corresponding environment variables.
+Use one authentication method per provider configuration; unset `CORAX_API_KEY`
+when switching to service account authentication. Service accounts require
+`token_url`, `client_id`, and `client_secret`; `scopes` is an optional
+space-separated string. Other OAuth identity providers can use their own token
+endpoint and scopes. Credentials are sent using HTTP Basic authentication, with
+automatic fallback to form parameters for identity providers that require it.
+Use HTTPS endpoints in deployed environments.
+Token and API redirects must keep the original scheme, hostname, and port;
+cross-origin redirects, including HTTPS downgrades, are rejected.
+
+Tokens are acquired on the first API call, cached in memory, and refreshed before
+expiry. Client secrets are sensitive, and token endpoint response bodies are
+omitted from errors to avoid exposing credentials.
+
+The backend must accept the service's issuer and audience and be configured for
+application permissions. For Entra, the backend API app registration must issue
+the `idtyp: app` access-token claim, and the calling service principal needs the
+configured application role (for example `Corax.Service`) with admin consent.
+The scope uses the **backend API resource identifier**, which can differ from
+the calling application's client ID. The service also needs an active Corax
+account and Corax RBAC permissions for the managed resources. Application role
+admission alone does not grant Corax permissions. Verify the service identity
+with `GET /v1/auth/me` during setup.
 
 ## Developing the Provider
 
