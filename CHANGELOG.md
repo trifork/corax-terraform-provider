@@ -1,4 +1,6 @@
-## 1.10.0 (Unreleased)
+## Unreleased
+
+## 1.10.0 (2026-12-17)
 
 FEATURES:
 
