@@ -79,6 +79,8 @@ space-separated string. Other OAuth identity providers can use their own token
 endpoint and scopes. Credentials are sent using HTTP Basic authentication, with
 automatic fallback to form parameters for identity providers that require it.
 Use HTTPS endpoints in deployed environments.
+Token and API redirects must keep the original scheme, hostname, and port;
+cross-origin redirects, including HTTPS downgrades, are rejected.
 
 Tokens are acquired on the first API call, cached in memory, and refreshed before
 expiry. Client secrets are sensitive, and token endpoint response bodies are

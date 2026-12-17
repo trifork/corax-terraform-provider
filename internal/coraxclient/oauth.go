@@ -29,9 +29,26 @@ func NewServiceAccountClient(baseURL, tokenURL, clientID, clientSecret string, s
 	}
 	// Configure is short-lived; token refresh must also work after it returns.
 	// The separate token client bounds token acquisition independently of API calls.
-	tokenContext := context.WithValue(context.Background(), oauth2.HTTPClient, &http.Client{Timeout: defaultTimeout})
+	tokenContext := context.WithValue(context.Background(), oauth2.HTTPClient, &http.Client{
+		Timeout: defaultTimeout, CheckRedirect: sameOriginRedirect,
+	})
 	transport := &oauth2.Transport{Source: safeTokenSource{config.TokenSource(tokenContext)}}
-	return newClient(baseURL, "", &http.Client{Timeout: defaultTimeout, Transport: transport})
+	return newClient(baseURL, "", &http.Client{
+		Timeout: defaultTimeout, Transport: transport, CheckRedirect: sameOriginRedirect,
+	})
+}
+
+// Both clients send credentials that can survive redirects: form-encoded client
+// secrets are replayed on 307/308, and the OAuth transport adds Bearer tokens to
+// every request. Restrict redirects before either request can leave its origin.
+func sameOriginRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	if req.URL.Scheme != via[0].URL.Scheme || !strings.EqualFold(req.URL.Host, via[0].URL.Host) {
+		return errors.New("service account authentication does not allow cross-origin redirects")
+	}
+	return nil
 }
 
 // OAuth errors may contain the IdP response body, which can echo credentials.

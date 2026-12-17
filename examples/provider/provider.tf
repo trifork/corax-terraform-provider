@@ -19,4 +19,5 @@ provider "corax" {
 variable "corax_api_key" {
   type      = string
   sensitive = true
+  default   = null
 }

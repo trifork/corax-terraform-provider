@@ -149,3 +149,135 @@ func TestNewServiceAccountClientValidation(t *testing.T) {
 		}
 	}
 }
+
+// A second local server has a different origin even when its hostname matches.
+// This also verifies that redirects to another port cannot receive credentials.
+func TestServiceAccountCrossOriginRedirects(t *testing.T) {
+	for _, endpoint := range []string{"token", "api"} {
+		for _, status := range []int{http.StatusMovedPermanently, http.StatusFound, http.StatusSeeOther, http.StatusTemporaryRedirect, http.StatusPermanentRedirect} {
+			t.Run(fmt.Sprintf("%s/%d", endpoint, status), func(t *testing.T) {
+				var leaked atomic.Bool
+				destination := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					leaked.Store(true)
+				}))
+				defer destination.Close()
+				tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					// Force the form-based flow used by Entra before attempting the redirect.
+					if _, _, basic := r.BasicAuth(); basic {
+						w.WriteHeader(http.StatusUnauthorized)
+						return
+					}
+					if err := r.ParseForm(); err != nil {
+						t.Error(err)
+					}
+					if r.Form.Get("client_secret") != "test-secret" {
+						t.Error("expected form credentials")
+					}
+					if endpoint == "token" {
+						http.Redirect(w, r, destination.URL+"/token", status)
+						return
+					}
+					w.Header().Set("Content-Type", "application/json")
+					_, _ = w.Write([]byte(`{"access_token":"service-token","token_type":"Bearer","expires_in":3600}`))
+				}))
+				defer tokenServer.Close()
+				apiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if endpoint == "token" {
+						t.Error("API called after token redirect rejection")
+					}
+					if r.Header.Get("Authorization") != "Bearer service-token" {
+						t.Error("expected Bearer token")
+					}
+					http.Redirect(w, r, destination.URL+"/api", status)
+				}))
+				defer apiServer.Close()
+				client, err := NewServiceAccountClient(apiServer.URL, tokenServer.URL, "test-client", "test-secret", nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := client.ListCapabilityTypes(t.Context()); err == nil {
+					t.Fatal("expected cross-origin redirect rejection")
+				}
+				if leaked.Load() {
+					t.Fatal("redirect destination received a request")
+				}
+			})
+		}
+	}
+}
+
+func TestServiceAccountSameOriginRedirects(t *testing.T) {
+	var tokenCalls, apiCalls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/token":
+			http.Redirect(w, r, "/real-token", http.StatusTemporaryRedirect)
+		case "/real-token":
+			id, secret, ok := r.BasicAuth()
+			if !ok || id != "test-client" || secret != "test-secret" {
+				t.Error("same-origin redirect lost token credentials")
+			}
+			tokenCalls.Add(1)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"access_token":"service-token","token_type":"Bearer","expires_in":3600}`))
+		case "/v1/capability-types":
+			http.Redirect(w, r, "/real-api", http.StatusTemporaryRedirect)
+		case "/real-api":
+			if r.Header.Get("Authorization") != "Bearer service-token" {
+				t.Error("same-origin redirect lost Bearer token")
+			}
+			apiCalls.Add(1)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"_embedded":[]}`))
+		default:
+			t.Errorf("unexpected path %s", r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+	client, err := NewServiceAccountClient(server.URL, server.URL+"/token", "test-client", "test-secret", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.ListCapabilityTypes(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if tokenCalls.Load() != 1 || apiCalls.Load() != 1 {
+		t.Fatalf("token calls=%d API calls=%d", tokenCalls.Load(), apiCalls.Load())
+	}
+}
+
+func TestSameOriginRedirectPolicy(t *testing.T) {
+	origin, err := http.NewRequest(http.MethodGet, "https://api.example.com/start", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, url string
+		reject    bool
+	}{
+		{"same origin", "https://api.example.com/next", false},
+		{"case insensitive host", "https://API.EXAMPLE.COM/next", false},
+		{"other host", "https://other.example.com/next", true},
+		{"subdomain", "https://sub.api.example.com/next", true},
+		{"other port", "https://api.example.com:8443/next", true},
+		{"HTTPS downgrade", "http://api.example.com/next", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			request, err := http.NewRequest(http.MethodGet, tc.url, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := sameOriginRedirect(request, []*http.Request{origin}); (err != nil) != tc.reject {
+				t.Fatalf("redirect error=%v, reject=%v", err, tc.reject)
+			}
+		})
+	}
+	via := make([]*http.Request, 10)
+	for i := range via {
+		via[i] = origin
+	}
+	if err := sameOriginRedirect(origin, via); err == nil {
+		t.Error("redirect limit was not enforced")
+	}
+}
