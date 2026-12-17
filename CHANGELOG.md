@@ -1,5 +1,9 @@
 ## Unreleased
 
+FEATURES:
+
+- Accept `rerank` as a capability type, so `corax_capability_type_default_model` can set the default rerank deployment that switches on reranking of knowledge search in corax-backend.
+
 ## 1.10.0 (2026-12-17)
 
 FEATURES:

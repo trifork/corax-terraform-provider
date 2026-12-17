@@ -26,6 +26,7 @@ const (
 	EXTRACTION CapabilityType = "extraction"
 	SPEECH_TO_TEXT CapabilityType = "speech_to_text"
 	IMAGE_GENERATION CapabilityType = "image_generation"
+	RERANK CapabilityType = "rerank"
 )
 
 // All allowed values of CapabilityType enum
@@ -36,6 +37,7 @@ var AllowedCapabilityTypeEnumValues = []CapabilityType{
 	"extraction",
 	"speech_to_text",
 	"image_generation",
+	"rerank",
 }
 
 func (v *CapabilityType) UnmarshalJSON(src []byte) error {

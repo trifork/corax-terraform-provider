@@ -7424,6 +7424,7 @@ components:
       - extraction
       - speech_to_text
       - image_generation
+      - rerank
       title: CapabilityType
       type: string
     CapabilityTypeRepresentation:
