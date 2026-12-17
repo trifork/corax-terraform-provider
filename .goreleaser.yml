@@ -62,4 +62,6 @@ release:
   # If you want to manually examine the release before its live, uncomment this line:
   # draft: true
 changelog:
-  disable: true
+  # Keep the notes pipeline enabled so --release-notes is loaded.
+  # The release workflow supplies the matching section from CHANGELOG.md.
+  disable: false

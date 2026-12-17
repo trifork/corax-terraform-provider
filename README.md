@@ -112,6 +112,25 @@ In order to run the full suite of Acceptance tests, run `make testacc`.
 make testacc
 ```
 
+## Releasing the Provider
+
+Add user-facing changes to the first `Unreleased` section of `CHANGELOG.md` in
+each feature or fix PR. To publish, run the **Manual Release** GitHub Actions
+workflow and select a major, minor, or patch bump.
+
+The workflow calculates the next version, replaces the unreleased heading with
+the version and UTC release date, and opens a fresh `Unreleased` section. It
+commits the changelog and pushes that commit and its annotated release tag
+together. If the branch advances or the tag already exists, neither ref is
+pushed. A versioned heading such as `1.10.0 (Unreleased)` must agree with the
+selected bump, and empty release notes are rejected before creating a tag.
+
+The existing release workflow builds and publishes the tagged commit, using its
+changelog section as the GitHub release notes. The workflow token needs write
+access to the default branch and tags. If publishing fails after tagging,
+rerun the failed release job to retry that same version; running the full
+Manual Release workflow again requests another version.
+
 ## OpenAPI Generated Client
 
 The API client in `internal/generated/` is auto-generated from the Corax OpenAPI specification.
