@@ -22,23 +22,38 @@ concurrency:
 
 jobs:
   create-tag:
-    name: Create release tag
+    name: Finalize changelog and create release tag
     runs-on: ubuntu-latest
     outputs:
-      tag: ${{ steps.tag.outputs.new_tag }}
+      tag: ${{ steps.version.outputs.new_tag }}
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
           fetch-depth: 0
           ref: ${{ github.event.repository.default_branch }}
 
-      - id: tag
+      - name: Calculate release version
+        id: version
         uses: mathieudutour/github-tag-action@af99e60ce8132224b8e6ebab5023449fe256ed46 # v7
         with:
           github_token: ${{ github.token }}
           force_bump: ${{ inputs.bump }}
-          create_annotated_tag: true
+          dry_run: true
           ref: ${{ github.event.repository.default_branch }}
+
+      - name: Commit changelog and tag the release
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.new_tag }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          python3 -B .github/scripts/release_changelog.py prepare "$RELEASE_TAG"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          git commit -m "chore(release): $RELEASE_TAG"
+          git tag --annotate "$RELEASE_TAG" --message "Release $RELEASE_TAG"
+          # Publish both refs together; reject both if main advanced or the tag exists.
+          git push --atomic origin "HEAD:refs/heads/$DEFAULT_BRANCH" "refs/tags/$RELEASE_TAG"
 
   release:
     name: Release
