@@ -86,7 +86,7 @@ since an older backend cannot resolve their model calls.
 ## Example Usage
 
 ```terraform
-# Copyright (c) Trifork
+# Copyright Trifork 2025, 2026
 
 variable "azure_tenant_id" {
   type = string

@@ -13,7 +13,7 @@ Manages a Corax MCP (Model Context Protocol) server. MCP servers expose tools, r
 ## Example Usage
 
 ```terraform
-# Copyright (c) Trifork
+# Copyright Trifork 2025, 2026
 
 resource "corax_mcp_server" "corax_data" {
   name      = "Corax Data"

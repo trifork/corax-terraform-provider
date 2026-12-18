@@ -1,4 +1,4 @@
-# Copyright (c) Trifork
+# Copyright Trifork 2025, 2026
 
 variable "name_prefix" {
   description = "Prefix applied to every resource created by this harness."
