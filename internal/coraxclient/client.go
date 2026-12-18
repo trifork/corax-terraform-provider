@@ -758,6 +758,7 @@ func convertModelProvider(gen *api.ModelProvider) *ModelProvider {
 	}
 
 	result := &ModelProvider{
+		IsPublic:      gen.GetIsPublic(),
 		ID:            gen.Id,
 		Name:          gen.Name,
 		ProviderType:  gen.ProviderType,
@@ -785,6 +786,7 @@ func (c *Client) CreateModelProvider(ctx context.Context, providerData ModelProv
 		providerData.ProviderType,
 		convertConfigurationToGen(providerData.Configuration),
 	)
+	genCreate.SetIsPublic(providerData.IsPublic)
 
 	result, resp, err := c.generated.ModelProvidersAPI.CreateModelProviderV1ModelProvidersPost(c.withAuth(ctx)).
 		ModelProviderCreate(*genCreate).
@@ -826,6 +828,9 @@ func (c *Client) UpdateModelProvider(ctx context.Context, providerID string, pro
 		convertConfigurationToGen(providerData.Configuration),
 		providerData.ID,
 	)
+	if providerData.IsPublic != nil {
+		genUpdate.SetIsPublic(*providerData.IsPublic)
+	}
 
 	result, resp, err := c.generated.ModelProvidersAPI.UpdateModelProviderV1ModelProvidersProviderIdPut(c.withAuth(ctx), providerID).
 		ModelProviderUpdate(*genUpdate).

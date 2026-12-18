@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -45,6 +46,7 @@ type ModelProviderResourceModel struct {
 	ID            types.String `tfsdk:"id"`
 	Name          types.String `tfsdk:"name"`
 	ProviderType  types.String `tfsdk:"provider_type"`
+	IsPublic      types.Bool   `tfsdk:"is_public"`
 	Configuration types.Map    `tfsdk:"configuration"` // Map of string to string, some values might be sensitive
 }
 
@@ -77,6 +79,12 @@ func (r *ModelProviderResource) Schema(ctx context.Context, req resource.SchemaR
 				MarkdownDescription: "Configuration key-value pairs for the model provider. Specific keys depend on the `provider_type`. For example, 'api_key', 'api_endpoint', 'tenant_id', 'client_id', 'client_secret', or optional 'certificate_password'. Certificate files are mounted on the backend and selected by client ID, not uploaded through Terraform. Sensitive values are stored in Terraform state.",
 				Sensitive:           true, // Mark the whole map as sensitive as it often contains API keys.
 			},
+			"is_public": schema.BoolAttribute{
+				Optional:            true,
+				Computed:            true,
+				Default:             booldefault.StaticBool(false),
+				MarkdownDescription: "Whether the model provider is visible to all users. Defaults to false (private).",
+			},
 		},
 	}
 }
@@ -98,6 +106,7 @@ func modelProviderResourceModelToAPICreate(ctx context.Context, plan ModelProvid
 	apiCreate := &coraxclient.ModelProviderCreate{
 		Name:         plan.Name.ValueString(),
 		ProviderType: plan.ProviderType.ValueString(),
+		IsPublic:     plan.IsPublic.ValueBool(),
 	}
 
 	configMap := make(map[string]string)
@@ -119,6 +128,10 @@ func modelProviderResourceModelToAPIUpdate(ctx context.Context, plan ModelProvid
 		ID:           plan.ID.ValueString(), // TODO: ID is currently required for update?
 		Name:         plan.Name.ValueString(),
 		ProviderType: plan.ProviderType.ValueString(),
+	}
+	if !plan.IsPublic.IsNull() && !plan.IsPublic.IsUnknown() {
+		isPublic := plan.IsPublic.ValueBool()
+		apiUpdate.IsPublic = &isPublic
 	}
 
 	configMap := make(map[string]string)
@@ -190,6 +203,7 @@ func mapAPIModelProviderToResourceModel(ctx context.Context, apiProvider *coraxc
 	model.ID = types.StringValue(apiProvider.ID)
 	model.Name = types.StringValue(apiProvider.Name)
 	model.ProviderType = types.StringValue(apiProvider.ProviderType)
+	model.IsPublic = types.BoolValue(apiProvider.IsPublic)
 	configMap, mapDiags := types.MapValueFrom(ctx, types.StringType, configuration)
 	diags.Append(mapDiags...)
 	model.Configuration = configMap

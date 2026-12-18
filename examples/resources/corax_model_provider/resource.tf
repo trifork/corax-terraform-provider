@@ -26,6 +26,7 @@ provider "corax" {}
 resource "corax_model_provider" "foundry_client_secret" {
   name          = "Foundry client secret"
   provider_type = "azure_ai_service_principal"
+  is_public     = true # Omit for a private provider.
   configuration = {
     api_endpoint  = "https://example.services.ai.azure.com/"
     tenant_id     = var.azure_tenant_id

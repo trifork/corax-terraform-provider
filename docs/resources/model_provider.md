@@ -10,6 +10,21 @@ description: |-
 
 Manages a Corax Model Provider. Model Providers store configurations (like API keys, service principal credentials, and endpoints) for different LLM providers (e.g., Azure OpenAI, OpenAI, Bedrock).
 
+## Visibility
+
+Model providers are private by default. Set `is_public = true` to make a provider
+visible to all users. Terraform reads visibility from Corax during refresh and
+import, and applies changes without replacing the provider.
+
+When upgrading, set `is_public = true` on existing public providers to keep them
+public. Omitting the attribute or setting it to `false` plans private visibility.
+Only the owner can make a provider private. Corax also makes its deployments
+private and rejects changes that would break other users' references, model
+pools, or task defaults.
+
+Visibility requires backend support from
+[corax-backend#922](https://github.com/trifork/corax-backend/pull/922).
+
 ## Azure service principal authentication
 
 The existing sensitive `configuration` map supports these provider types without
@@ -99,6 +114,7 @@ provider "corax" {}
 resource "corax_model_provider" "foundry_client_secret" {
   name          = "Foundry client secret"
   provider_type = "azure_ai_service_principal"
+  is_public     = true # Omit for a private provider.
   configuration = {
     api_endpoint  = "https://example.services.ai.azure.com/"
     tenant_id     = var.azure_tenant_id
@@ -129,6 +145,10 @@ resource "corax_model_provider" "foundry_certificate" {
 - `configuration` (Map of String, Sensitive) Configuration key-value pairs for the model provider. Specific keys depend on the `provider_type`. For example, 'api_key', 'api_endpoint', 'tenant_id', 'client_id', 'client_secret', or optional 'certificate_password'. Certificate files are mounted on the backend and selected by client ID, not uploaded through Terraform. Sensitive values are stored in Terraform state.
 - `name` (String) A user-defined name for the model provider instance.
 - `provider_type` (String) The type of the model provider (e.g., 'azure', 'azure_ai', 'azure_ai_service_principal', 'azure_ai_service_principal_certificate', 'openai', 'bedrock'). This should match a type known to the Corax API.
+
+### Optional
+
+- `is_public` (Boolean) Whether the model provider is visible to all users. Defaults to false (private).
 
 ### Read-Only
 
