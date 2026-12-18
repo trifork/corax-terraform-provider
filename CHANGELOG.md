@@ -1,5 +1,9 @@
 ## Unreleased
 
+FEATURES:
+
+- Add `is_public` to `corax_model_deployment` to manage deployment visibility independently of its provider. When omitted, new deployments inherit their provider's visibility and existing deployments keep their stored visibility.
+
 ## 1.11.0 (2026-12-18)
 
 FEATURES:

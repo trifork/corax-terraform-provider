@@ -120,6 +120,11 @@ func convertError(err error, resp *http.Response) error {
 	if err == nil {
 		return nil
 	}
+	if resp != nil && resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		// A successful HTTP response can still violate the API contract. Keep
+		// the decoding error instead of replacing it with the response body.
+		return fmt.Errorf("invalid Corax API response (HTTP %d): %w", resp.StatusCode, err)
+	}
 
 	apiErr := &APIError{
 		Message: err.Error(),
@@ -630,6 +635,7 @@ func convertModelDeployment(gen *api.ModelDeployment) *ModelDeployment {
 	}
 
 	result := &ModelDeployment{
+		IsPublic:       gen.GetIsPublic(),
 		ID:             gen.Id,
 		Name:           gen.Name,
 		SupportedTasks: convertSupportedTasksFromGen(gen.SupportedTasks),
@@ -673,6 +679,9 @@ func (c *Client) CreateModelDeployment(ctx context.Context, deploymentData Model
 	}
 	if deploymentData.IsActive != nil {
 		genCreate.SetIsActive(*deploymentData.IsActive)
+	}
+	if deploymentData.IsPublic != nil {
+		genCreate.SetIsPublic(*deploymentData.IsPublic)
 	}
 
 	result, resp, err := c.generated.ModelDeploymentsAPI.CreateModelDeploymentV1ModelDeploymentsPost(c.withAuth(ctx)).
@@ -721,6 +730,9 @@ func (c *Client) UpdateModelDeployment(ctx context.Context, deploymentID string,
 	}
 	if deploymentData.IsActive != nil {
 		genUpdate.SetIsActive(*deploymentData.IsActive)
+	}
+	if deploymentData.IsPublic != nil {
+		genUpdate.SetIsPublic(*deploymentData.IsPublic)
 	}
 
 	result, resp, err := c.generated.ModelDeploymentsAPI.UpdateModelDeploymentV1ModelDeploymentsDeploymentIdPut(c.withAuth(ctx), deploymentID).
