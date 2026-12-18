@@ -1,5 +1,7 @@
 ## Unreleased
 
+## 1.12.0 (2026-12-18)
+
 DEPENDENCIES:
 
 - Update the Terraform plugin framework, testing, validators, logging, OAuth2, documentation, copyright tooling, and setup-terraform action together. Group future scheduled dependency updates into one Dependabot PR across the Go modules and GitHub Actions.
