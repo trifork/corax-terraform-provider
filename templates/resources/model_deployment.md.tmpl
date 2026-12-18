@@ -25,6 +25,8 @@ ownership and dependency checks before allowing either resource to become privat
 
 This requires backend visibility support from
 [corax-backend#922](https://github.com/trifork/corax-backend/pull/922).
+If the backend omits visibility from its responses, Terraform reports an upgrade
+error rather than recording an unknown visibility as private.
 
 {{ if .HasExample -}}
 ## Example Usage

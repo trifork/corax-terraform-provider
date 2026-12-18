@@ -120,6 +120,11 @@ func convertError(err error, resp *http.Response) error {
 	if err == nil {
 		return nil
 	}
+	if resp != nil && resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		// A successful HTTP response can still violate the API contract. Keep
+		// the decoding error instead of replacing it with the response body.
+		return fmt.Errorf("invalid Corax API response (HTTP %d): %w", resp.StatusCode, err)
+	}
 
 	apiErr := &APIError{
 		Message: err.Error(),
