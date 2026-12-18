@@ -29,6 +29,7 @@ type ModelProvider struct {
 	UpdatedAt NullableTime `json:"updated_at,omitempty"`
 	CreatedBy string `json:"created_by"`
 	UpdatedBy NullableString `json:"updated_by,omitempty"`
+	IsPublic bool `json:"is_public"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -38,7 +39,7 @@ type _ModelProvider ModelProvider
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewModelProvider(name string, providerType string, configuration map[string]interface{}, id string, createdAt time.Time, createdBy string) *ModelProvider {
+func NewModelProvider(name string, providerType string, configuration map[string]interface{}, id string, createdAt time.Time, createdBy string, isPublic bool) *ModelProvider {
 	this := ModelProvider{}
 	this.Name = name
 	this.ProviderType = providerType
@@ -46,6 +47,7 @@ func NewModelProvider(name string, providerType string, configuration map[string
 	this.Id = id
 	this.CreatedAt = createdAt
 	this.CreatedBy = createdBy
+	this.IsPublic = isPublic
 	return &this
 }
 
@@ -318,6 +320,30 @@ func (o *ModelProvider) UnsetUpdatedBy() {
 	o.UpdatedBy.Unset()
 }
 
+// GetIsPublic returns the IsPublic field value
+func (o *ModelProvider) GetIsPublic() bool {
+	if o == nil {
+		var ret bool
+		return ret
+	}
+
+	return o.IsPublic
+}
+
+// GetIsPublicOk returns a tuple with the IsPublic field value
+// and a boolean to check if the value has been set.
+func (o *ModelProvider) GetIsPublicOk() (*bool, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return &o.IsPublic, true
+}
+
+// SetIsPublic sets field value
+func (o *ModelProvider) SetIsPublic(v bool) {
+	o.IsPublic = v
+}
+
 func (o ModelProvider) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -343,6 +369,7 @@ func (o ModelProvider) ToMap() (map[string]interface{}, error) {
 	if o.UpdatedBy.IsSet() {
 		toSerialize["updated_by"] = o.UpdatedBy.Get()
 	}
+	toSerialize["is_public"] = o.IsPublic
 
 	for key, value := range o.AdditionalProperties {
 		toSerialize[key] = value

@@ -17730,6 +17730,10 @@
               }
             ],
             "title": "Updated By"
+          },
+          "is_public": {
+            "type": "boolean",
+            "title": "Is Public"
           }
         },
         "type": "object",
@@ -17739,7 +17743,8 @@
           "configuration",
           "id",
           "created_at",
-          "created_by"
+          "created_by",
+          "is_public"
         ],
         "title": "ModelProvider"
       },
@@ -17758,6 +17763,11 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Configuration"
+          },
+          "is_public": {
+            "type": "boolean",
+            "title": "Is Public",
+            "default": false
           }
         },
         "type": "object",
@@ -17858,6 +17868,18 @@
             "type": "string",
             "format": "uuid",
             "title": "Id"
+          },
+          "is_public": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Public",
+            "description": "Omit to keep the stored visibility"
           }
         },
         "type": "object",

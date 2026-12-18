@@ -1,5 +1,9 @@
 ## Unreleased
 
+FEATURES:
+
+- Add `is_public` to `corax_model_provider` to manage provider visibility. Defaults to private; set `is_public = true` to retain existing public providers when upgrading.
+
 ## 1.10.0 (2026-12-17)
 
 FEATURES:
