@@ -13,7 +13,7 @@ Manages a Corax Model Pool. A pool load balances requests across several model d
 ## Example Usage
 
 ```terraform
-# Copyright (c) Trifork
+# Copyright Trifork 2025, 2026
 
 # Spread traffic 3:1 across two deployments, falling back to the other member
 # when one fails.

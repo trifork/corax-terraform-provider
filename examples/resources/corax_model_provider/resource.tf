@@ -1,4 +1,4 @@
-# Copyright (c) Trifork
+# Copyright Trifork 2025, 2026
 
 variable "azure_tenant_id" {
   type = string

@@ -1,5 +1,9 @@
 ## Unreleased
 
+DEPENDENCIES:
+
+- Update the Terraform plugin framework, testing, validators, logging, OAuth2, documentation, copyright tooling, and setup-terraform action together. Group future scheduled dependency updates into one Dependabot PR across the Go modules and GitHub Actions.
+
 FEATURES:
 
 - Add `is_public` to `corax_model_deployment` to manage deployment visibility independently of its provider. When omitted, new deployments inherit their provider's visibility and existing deployments keep their stored visibility.

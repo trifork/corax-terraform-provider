@@ -1,4 +1,4 @@
-# Copyright (c) Trifork
+# Copyright Trifork 2025, 2026
 
 output "project_id" {
   value = corax_project.test.id

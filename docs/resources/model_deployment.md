@@ -31,7 +31,7 @@ error rather than recording an unknown visibility as private.
 ## Example Usage
 
 ```terraform
-# Copyright (c) Trifork
+# Copyright Trifork 2025, 2026
 
 resource "corax_model_provider" "openai" {
   name          = "Shared OpenAI provider"

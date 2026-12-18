@@ -1,4 +1,4 @@
-// Copyright (c) Trifork
+// Copyright Trifork 2025, 2026
 //
 // This file adds missing methods to CapabilityId and CapabilityId1 types.
 // The OpenAPI generator doesn't generate GetActualInstanceValue() for simple
