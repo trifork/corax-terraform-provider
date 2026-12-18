@@ -21,3 +21,5 @@ updates:
     multi-ecosystem-group: "dependencies"
     allow:
       - dependency-name: "hashicorp/*"
+      - dependency-name: "actions/setup-go"
+      - dependency-name: "golangci/golangci-lint-action"

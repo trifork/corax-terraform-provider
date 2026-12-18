@@ -1,5 +1,9 @@
 ## Unreleased
 
+BUG FIXES:
+
+- Update the Go setup and lint actions to remove deprecated Node.js dependency warnings, and include both actions in grouped Dependabot updates.
+
 ## 1.12.0 (2026-12-18)
 
 DEPENDENCIES:
