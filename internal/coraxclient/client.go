@@ -630,6 +630,7 @@ func convertModelDeployment(gen *api.ModelDeployment) *ModelDeployment {
 	}
 
 	result := &ModelDeployment{
+		IsPublic:       gen.GetIsPublic(),
 		ID:             gen.Id,
 		Name:           gen.Name,
 		SupportedTasks: convertSupportedTasksFromGen(gen.SupportedTasks),
@@ -673,6 +674,9 @@ func (c *Client) CreateModelDeployment(ctx context.Context, deploymentData Model
 	}
 	if deploymentData.IsActive != nil {
 		genCreate.SetIsActive(*deploymentData.IsActive)
+	}
+	if deploymentData.IsPublic != nil {
+		genCreate.SetIsPublic(*deploymentData.IsPublic)
 	}
 
 	result, resp, err := c.generated.ModelDeploymentsAPI.CreateModelDeploymentV1ModelDeploymentsPost(c.withAuth(ctx)).
@@ -721,6 +725,9 @@ func (c *Client) UpdateModelDeployment(ctx context.Context, deploymentID string,
 	}
 	if deploymentData.IsActive != nil {
 		genUpdate.SetIsActive(*deploymentData.IsActive)
+	}
+	if deploymentData.IsPublic != nil {
+		genUpdate.SetIsPublic(*deploymentData.IsPublic)
 	}
 
 	result, resp, err := c.generated.ModelDeploymentsAPI.UpdateModelDeploymentV1ModelDeploymentsDeploymentIdPut(c.withAuth(ctx), deploymentID).
