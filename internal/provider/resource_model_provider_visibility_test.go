@@ -83,52 +83,52 @@ resource "corax_model_provider" "test" {
 		Steps: []resource.TestStep{
 			{
 				Config: config("visibility-test", ""),
-				Check:  resource.TestCheckResourceAttr(resourceName, "is_public", "false"),
-			},
-			{
-				Config: config("visibility-test", "is_public = true"),
 				Check:  resource.TestCheckResourceAttr(resourceName, "is_public", "true"),
 			},
 			{
-				Config: config("renamed-provider", "is_public = true"),
+				Config: config("visibility-test", "is_public = false"),
+				Check:  resource.TestCheckResourceAttr(resourceName, "is_public", "false"),
+			},
+			{
+				Config: config("renamed-provider", "is_public = false"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceName, "name", "renamed-provider"),
-					resource.TestCheckResourceAttr(resourceName, "is_public", "true"),
+					resource.TestCheckResourceAttr(resourceName, "is_public", "false"),
 				),
 			},
 			{
 				ResourceName: resourceName, ImportState: true, ImportStateVerify: true,
 			},
 			{
-				Config: config("renamed-provider", "is_public = false"),
-				Check:  resource.TestCheckResourceAttr(resourceName, "is_public", "false"),
-			},
-			{
 				Config: config("renamed-provider", "is_public = true"),
 				Check:  resource.TestCheckResourceAttr(resourceName, "is_public", "true"),
 			},
 			{
-				Config: config("renamed-provider", ""),
-				Check:  resource.TestCheckResourceAttr(resourceName, "is_public", "false"),
-			},
-			{
-				// Simulate an external change: refresh must pick it up, and apply
-				// must restore the configured private visibility.
-				PreConfig: func() {
-					mu.Lock()
-					defer mu.Unlock()
-					stored.IsPublic = true
-				},
 				Config: config("renamed-provider", "is_public = false"),
 				Check:  resource.TestCheckResourceAttr(resourceName, "is_public", "false"),
 			},
 			{
-				Config:  config("renamed-provider", "is_public = false"),
+				Config: config("renamed-provider", ""),
+				Check:  resource.TestCheckResourceAttr(resourceName, "is_public", "true"),
+			},
+			{
+				// Simulate an external change: refresh must pick it up, and apply
+				// must restore the configured public visibility.
+				PreConfig: func() {
+					mu.Lock()
+					defer mu.Unlock()
+					stored.IsPublic = false
+				},
+				Config: config("renamed-provider", "is_public = true"),
+				Check:  resource.TestCheckResourceAttr(resourceName, "is_public", "true"),
+			},
+			{
+				Config:  config("renamed-provider", "is_public = true"),
 				Destroy: true,
 			},
 			{
-				Config: config("created-public", "is_public = true"),
-				Check:  resource.TestCheckResourceAttr(resourceName, "is_public", "true"),
+				Config: config("created-private", "is_public = false"),
+				Check:  resource.TestCheckResourceAttr(resourceName, "is_public", "false"),
 			},
 		},
 	})

@@ -82,8 +82,8 @@ func (r *ModelProviderResource) Schema(ctx context.Context, req resource.SchemaR
 			"is_public": schema.BoolAttribute{
 				Optional:            true,
 				Computed:            true,
-				Default:             booldefault.StaticBool(false),
-				MarkdownDescription: "Whether the model provider is visible to all users. Defaults to false (private).",
+				Default:             booldefault.StaticBool(true),
+				MarkdownDescription: "Whether the model provider is visible to all users. Defaults to true (public).",
 			},
 		},
 	}
