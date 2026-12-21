@@ -1,5 +1,9 @@
 ## Unreleased
 
+BREAKING CHANGES:
+
+- `corax_model_provider` now defaults `is_public` to `true`, so existing public providers stay public when the attribute is omitted. Set `is_public = false` on providers that must stay private.
+
 BUG FIXES:
 
 - Update the Go setup and lint actions to remove deprecated Node.js dependency warnings, and include both actions in grouped Dependabot updates.

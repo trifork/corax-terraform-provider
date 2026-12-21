@@ -12,12 +12,12 @@ Manages a Corax Model Provider. Model Providers store configurations (like API k
 
 ## Visibility
 
-Model providers are private by default. Set `is_public = true` to make a provider
-visible to all users. Terraform reads visibility from Corax during refresh and
+Model providers are public by default. Set `is_public = false` to make a provider
+visible only to its owner. Terraform reads visibility from Corax during refresh and
 import, and applies changes without replacing the provider.
 
-When upgrading, set `is_public = true` on existing public providers to keep them
-public. Omitting the attribute or setting it to `false` plans private visibility.
+Omitting the attribute or setting it to `true` plans public visibility, so existing
+public providers stay public when upgrading.
 Only the owner can make a provider private. Corax also makes its deployments
 private and rejects changes that would break other users' references, model
 pools, or task defaults.
@@ -114,7 +114,7 @@ provider "corax" {}
 resource "corax_model_provider" "foundry_client_secret" {
   name          = "Foundry client secret"
   provider_type = "azure_ai_service_principal"
-  is_public     = true # Omit for a private provider.
+  is_public     = true # The default; set to false for a private provider.
   configuration = {
     api_endpoint  = "https://example.services.ai.azure.com/"
     tenant_id     = var.azure_tenant_id
@@ -148,7 +148,7 @@ resource "corax_model_provider" "foundry_certificate" {
 
 ### Optional
 
-- `is_public` (Boolean) Whether the model provider is visible to all users. Defaults to false (private).
+- `is_public` (Boolean) Whether the model provider is visible to all users. Defaults to true (public).
 
 ### Read-Only
 

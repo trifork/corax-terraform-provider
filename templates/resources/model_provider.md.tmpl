@@ -12,12 +12,12 @@ description: |-
 
 ## Visibility
 
-Model providers are private by default. Set `is_public = true` to make a provider
-visible to all users. Terraform reads visibility from Corax during refresh and
+Model providers are public by default. Set `is_public = false` to make a provider
+visible only to its owner. Terraform reads visibility from Corax during refresh and
 import, and applies changes without replacing the provider.
 
-When upgrading, set `is_public = true` on existing public providers to keep them
-public. Omitting the attribute or setting it to `false` plans private visibility.
+Omitting the attribute or setting it to `true` plans public visibility, so existing
+public providers stay public when upgrading.
 Only the owner can make a provider private. Corax also makes its deployments
 private and rejects changes that would break other users' references, model
 pools, or task defaults.
