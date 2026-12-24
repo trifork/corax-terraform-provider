@@ -1,4 +1,4 @@
-# Copyright (c) Trifork
+# Copyright Trifork 2025, 2026
 
 # API key authentication. CORAX_API_ENDPOINT and CORAX_API_KEY can also be used.
 provider "corax" {

@@ -23,6 +23,7 @@ type ModelProviderUpdate struct {
 	ProviderType string `json:"provider_type"`
 	Configuration map[string]interface{} `json:"configuration"`
 	Id string `json:"id"`
+	IsPublic NullableBool `json:"is_public,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -145,6 +146,48 @@ func (o *ModelProviderUpdate) SetId(v string) {
 	o.Id = v
 }
 
+// GetIsPublic returns the IsPublic field value if set, zero value otherwise (both if not set or set to explicit null).
+func (o *ModelProviderUpdate) GetIsPublic() bool {
+	if o == nil || IsNil(o.IsPublic.Get()) {
+		var ret bool
+		return ret
+	}
+	return *o.IsPublic.Get()
+}
+
+// GetIsPublicOk returns a tuple with the IsPublic field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *ModelProviderUpdate) GetIsPublicOk() (*bool, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.IsPublic.Get(), o.IsPublic.IsSet()
+}
+
+// HasIsPublic returns a boolean if a field has been set.
+func (o *ModelProviderUpdate) HasIsPublic() bool {
+	if o != nil && o.IsPublic.IsSet() {
+		return true
+	}
+
+	return false
+}
+
+// SetIsPublic gets a reference to the given NullableBool and assigns it to the IsPublic field.
+func (o *ModelProviderUpdate) SetIsPublic(v bool) {
+	o.IsPublic.Set(&v)
+}
+// SetIsPublicNil sets the value for IsPublic to be an explicit nil
+func (o *ModelProviderUpdate) SetIsPublicNil() {
+	o.IsPublic.Set(nil)
+}
+
+// UnsetIsPublic ensures that no value is present for IsPublic, not even an explicit nil
+func (o *ModelProviderUpdate) UnsetIsPublic() {
+	o.IsPublic.Unset()
+}
+
 func (o ModelProviderUpdate) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -159,6 +202,9 @@ func (o ModelProviderUpdate) ToMap() (map[string]interface{}, error) {
 	toSerialize["provider_type"] = o.ProviderType
 	toSerialize["configuration"] = o.Configuration
 	toSerialize["id"] = o.Id
+	if o.IsPublic.IsSet() {
+		toSerialize["is_public"] = o.IsPublic.Get()
+	}
 
 	for key, value := range o.AdditionalProperties {
 		toSerialize[key] = value

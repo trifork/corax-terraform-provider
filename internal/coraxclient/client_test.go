@@ -1,4 +1,4 @@
-// Copyright (c) Trifork
+// Copyright Trifork 2025, 2026
 
 package coraxclient
 
@@ -578,7 +578,7 @@ func TestGetModelDeployment(t *testing.T) {
 		handler := func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusOK)
-			_, _ = w.Write([]byte(`{"id":"deploy-123","name":"stt","provider_id":"prov-123","supported_tasks":["speech_to_text"],"configuration":{"model_name":"speech-to-text","languages":["da-DK","en-US"]},"created_by":"user-1","created_at":"2024-01-01T00:00:00Z"}`))
+			_, _ = w.Write([]byte(`{"id":"deploy-123","name":"stt","provider_id":"prov-123","supported_tasks":["speech_to_text"],"configuration":{"model_name":"speech-to-text","languages":["da-DK","en-US"]},"created_by":"user-1","created_at":"2024-01-01T00:00:00Z","is_public":false}`))
 		}
 
 		server, client := setupTestServer(t, handler)

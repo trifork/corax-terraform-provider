@@ -22,6 +22,7 @@ type ModelProviderCreate struct {
 	Name string `json:"name"`
 	ProviderType string `json:"provider_type"`
 	Configuration map[string]interface{} `json:"configuration"`
+	IsPublic *bool `json:"is_public,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -36,6 +37,8 @@ func NewModelProviderCreate(name string, providerType string, configuration map[
 	this.Name = name
 	this.ProviderType = providerType
 	this.Configuration = configuration
+	var isPublic bool = false
+	this.IsPublic = &isPublic
 	return &this
 }
 
@@ -44,6 +47,8 @@ func NewModelProviderCreate(name string, providerType string, configuration map[
 // but it doesn't guarantee that properties required by API are set
 func NewModelProviderCreateWithDefaults() *ModelProviderCreate {
 	this := ModelProviderCreate{}
+	var isPublic bool = false
+	this.IsPublic = &isPublic
 	return &this
 }
 
@@ -119,6 +124,38 @@ func (o *ModelProviderCreate) SetConfiguration(v map[string]interface{}) {
 	o.Configuration = v
 }
 
+// GetIsPublic returns the IsPublic field value if set, zero value otherwise.
+func (o *ModelProviderCreate) GetIsPublic() bool {
+	if o == nil || IsNil(o.IsPublic) {
+		var ret bool
+		return ret
+	}
+	return *o.IsPublic
+}
+
+// GetIsPublicOk returns a tuple with the IsPublic field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *ModelProviderCreate) GetIsPublicOk() (*bool, bool) {
+	if o == nil || IsNil(o.IsPublic) {
+		return nil, false
+	}
+	return o.IsPublic, true
+}
+
+// HasIsPublic returns a boolean if a field has been set.
+func (o *ModelProviderCreate) HasIsPublic() bool {
+	if o != nil && !IsNil(o.IsPublic) {
+		return true
+	}
+
+	return false
+}
+
+// SetIsPublic gets a reference to the given bool and assigns it to the IsPublic field.
+func (o *ModelProviderCreate) SetIsPublic(v bool) {
+	o.IsPublic = &v
+}
+
 func (o ModelProviderCreate) MarshalJSON() ([]byte, error) {
 	toSerialize,err := o.ToMap()
 	if err != nil {
@@ -132,6 +169,9 @@ func (o ModelProviderCreate) ToMap() (map[string]interface{}, error) {
 	toSerialize["name"] = o.Name
 	toSerialize["provider_type"] = o.ProviderType
 	toSerialize["configuration"] = o.Configuration
+	if !IsNil(o.IsPublic) {
+		toSerialize["is_public"] = o.IsPublic
+	}
 
 	for key, value := range o.AdditionalProperties {
 		toSerialize[key] = value

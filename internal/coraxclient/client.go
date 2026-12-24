@@ -1,4 +1,4 @@
-// Copyright (c) Trifork
+// Copyright Trifork 2025, 2026
 
 package coraxclient
 
@@ -119,6 +119,11 @@ var ErrNotFound = &APIError{StatusCode: http.StatusNotFound, Message: "resource 
 func convertError(err error, resp *http.Response) error {
 	if err == nil {
 		return nil
+	}
+	if resp != nil && resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		// A successful HTTP response can still violate the API contract. Keep
+		// the decoding error instead of replacing it with the response body.
+		return fmt.Errorf("invalid Corax API response (HTTP %d): %w", resp.StatusCode, err)
 	}
 
 	apiErr := &APIError{
@@ -630,6 +635,7 @@ func convertModelDeployment(gen *api.ModelDeployment) *ModelDeployment {
 	}
 
 	result := &ModelDeployment{
+		IsPublic:       gen.GetIsPublic(),
 		ID:             gen.Id,
 		Name:           gen.Name,
 		SupportedTasks: convertSupportedTasksFromGen(gen.SupportedTasks),
@@ -673,6 +679,9 @@ func (c *Client) CreateModelDeployment(ctx context.Context, deploymentData Model
 	}
 	if deploymentData.IsActive != nil {
 		genCreate.SetIsActive(*deploymentData.IsActive)
+	}
+	if deploymentData.IsPublic != nil {
+		genCreate.SetIsPublic(*deploymentData.IsPublic)
 	}
 
 	result, resp, err := c.generated.ModelDeploymentsAPI.CreateModelDeploymentV1ModelDeploymentsPost(c.withAuth(ctx)).
@@ -722,6 +731,9 @@ func (c *Client) UpdateModelDeployment(ctx context.Context, deploymentID string,
 	if deploymentData.IsActive != nil {
 		genUpdate.SetIsActive(*deploymentData.IsActive)
 	}
+	if deploymentData.IsPublic != nil {
+		genUpdate.SetIsPublic(*deploymentData.IsPublic)
+	}
 
 	result, resp, err := c.generated.ModelDeploymentsAPI.UpdateModelDeploymentV1ModelDeploymentsDeploymentIdPut(c.withAuth(ctx), deploymentID).
 		ModelDeploymentUpdate(*genUpdate).
@@ -758,6 +770,7 @@ func convertModelProvider(gen *api.ModelProvider) *ModelProvider {
 	}
 
 	result := &ModelProvider{
+		IsPublic:      gen.GetIsPublic(),
 		ID:            gen.Id,
 		Name:          gen.Name,
 		ProviderType:  gen.ProviderType,
@@ -785,6 +798,7 @@ func (c *Client) CreateModelProvider(ctx context.Context, providerData ModelProv
 		providerData.ProviderType,
 		convertConfigurationToGen(providerData.Configuration),
 	)
+	genCreate.SetIsPublic(providerData.IsPublic)
 
 	result, resp, err := c.generated.ModelProvidersAPI.CreateModelProviderV1ModelProvidersPost(c.withAuth(ctx)).
 		ModelProviderCreate(*genCreate).
@@ -826,6 +840,9 @@ func (c *Client) UpdateModelProvider(ctx context.Context, providerID string, pro
 		convertConfigurationToGen(providerData.Configuration),
 		providerData.ID,
 	)
+	if providerData.IsPublic != nil {
+		genUpdate.SetIsPublic(*providerData.IsPublic)
+	}
 
 	result, resp, err := c.generated.ModelProvidersAPI.UpdateModelProviderV1ModelProvidersProviderIdPut(c.withAuth(ctx), providerID).
 		ModelProviderUpdate(*genUpdate).

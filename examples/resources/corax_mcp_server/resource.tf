@@ -1,4 +1,4 @@
-# Copyright (c) Trifork
+# Copyright Trifork 2025, 2026
 
 resource "corax_mcp_server" "corax_data" {
   name      = "Corax Data"

@@ -13,7 +13,7 @@ Manages a Corax Extraction Capability. Extraction capabilities define configurat
 ## Example Usage
 
 ```terraform
-# Copyright (c) Trifork
+# Copyright Trifork 2025, 2026
 
 resource "corax_extraction_capability" "invoice" {
   name          = "Invoice Extractor"

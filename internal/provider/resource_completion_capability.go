@@ -1,4 +1,4 @@
-// Copyright (c) Trifork
+// Copyright Trifork 2025, 2026
 
 //nolint:staticcheck // using json.Marshal on framework types for normalization
 package provider

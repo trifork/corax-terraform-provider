@@ -10,6 +10,21 @@ description: |-
 
 {{ .Description | trimspace }}
 
+## Visibility
+
+Model providers are public by default. Set `is_public = false` to make a provider
+visible only to its owner. Terraform reads visibility from Corax during refresh and
+import, and applies changes without replacing the provider.
+
+Omitting the attribute or setting it to `true` plans public visibility, so existing
+public providers stay public when upgrading.
+Only the owner can make a provider private. Corax also makes its deployments
+private and rejects changes that would break other users' references, model
+pools, or task defaults.
+
+Visibility requires backend support from
+[corax-backend#922](https://github.com/trifork/corax-backend/pull/922).
+
 ## Azure service principal authentication
 
 The existing sensitive `configuration` map supports these provider types without

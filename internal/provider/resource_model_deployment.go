@@ -1,4 +1,4 @@
-// Copyright (c) Trifork
+// Copyright Trifork 2025, 2026
 
 package provider
 
@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -45,6 +46,7 @@ type ModelDeploymentResourceModel struct {
 	SupportedTasks types.List    `tfsdk:"supported_tasks"` // List of strings
 	Configuration  types.Dynamic `tfsdk:"configuration"`   // Object of any JSON-compatible values
 	IsActive       types.Bool    `tfsdk:"is_active"`
+	IsPublic       types.Bool    `tfsdk:"is_public"`
 	ProviderID     types.String  `tfsdk:"provider_id"`
 }
 
@@ -92,6 +94,12 @@ func (r *ModelDeploymentResource) Schema(ctx context.Context, req resource.Schem
 				Default:             booldefault.StaticBool(true),
 				MarkdownDescription: "Indicates whether the model deployment is active and usable. Defaults to true.",
 			},
+			"is_public": schema.BoolAttribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Whether the model deployment is visible to all users. When omitted, inherits the provider's visibility on creation and keeps the stored visibility on updates. A private provider cannot have public deployments.",
+				PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+			},
 			"provider_id": schema.StringAttribute{
 				Required:            true,
 				MarkdownDescription: "The UUID of the Model Provider this deployment belongs to.",
@@ -129,6 +137,10 @@ func modelDeploymentResourceModelToAPICreate(ctx context.Context, plan ModelDepl
 		isActive := plan.IsActive.ValueBool()
 		apiCreate.IsActive = &isActive
 	}
+	if !plan.IsPublic.IsNull() && !plan.IsPublic.IsUnknown() {
+		isPublic := plan.IsPublic.ValueBool()
+		apiCreate.IsPublic = &isPublic
+	}
 
 	respDiags := plan.SupportedTasks.ElementsAs(ctx, &apiCreate.SupportedTasks, false)
 	diags.Append(respDiags...)
@@ -158,6 +170,7 @@ func modelDeploymentResourceModelToAPIUpdate(ctx context.Context, plan ModelDepl
 	updateNeeded := !plan.Name.Equal(state.Name) ||
 		!plan.Description.Equal(state.Description) ||
 		!plan.IsActive.Equal(state.IsActive) ||
+		!plan.IsPublic.Equal(state.IsPublic) ||
 		!plan.SupportedTasks.Equal(state.SupportedTasks) ||
 		!plan.Configuration.Equal(state.Configuration)
 
@@ -182,6 +195,10 @@ func modelDeploymentResourceModelToAPIUpdate(ctx context.Context, plan ModelDepl
 		isActive := plan.IsActive.ValueBool()
 		apiUpdate.IsActive = &isActive
 	}
+	if !plan.IsPublic.IsNull() && !plan.IsPublic.IsUnknown() {
+		isPublic := plan.IsPublic.ValueBool()
+		apiUpdate.IsPublic = &isPublic
+	}
 
 	// Convert supported_tasks from TF list to string slice
 	respDiags := plan.SupportedTasks.ElementsAs(ctx, &apiUpdate.SupportedTasks, false)
@@ -205,6 +222,7 @@ func mapAPIModelDeploymentToResourceModel(ctx context.Context, apiDeployment *co
 	model.ID = types.StringValue(apiDeployment.ID)
 	model.Name = types.StringValue(apiDeployment.Name)
 	model.ProviderID = types.StringValue(apiDeployment.ProviderID)
+	model.IsPublic = types.BoolValue(apiDeployment.IsPublic)
 
 	if apiDeployment.Description != nil {
 		model.Description = types.StringValue(*apiDeployment.Description)

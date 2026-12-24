@@ -1,4 +1,4 @@
-// Copyright (c) Trifork
+// Copyright Trifork 2025, 2026
 
 package coraxclient
 
@@ -10,6 +10,7 @@ type ModelDeployment struct {
 	SupportedTasks []string       `json:"supported_tasks"` // Enum: "chat", "completion", "embedding"
 	Configuration  map[string]any `json:"configuration"`
 	IsActive       *bool          `json:"is_active,omitempty"` // API default true
+	IsPublic       bool           `json:"is_public"`
 	ProviderID     string         `json:"provider_id"`
 	ID             string         `json:"id"`
 	CreatedAt      string         `json:"created_at"`
@@ -21,6 +22,7 @@ type ModelDeployment struct {
 
 // ModelDeploymentCreate maps to components.schemas.ModelDeploymentCreate.
 type ModelDeploymentCreate struct {
+	IsPublic       *bool          `json:"is_public,omitempty"`
 	Name           string         `json:"name"`
 	Description    *string        `json:"description,omitempty"`
 	SupportedTasks []string       `json:"supported_tasks"`
@@ -34,6 +36,7 @@ type ModelDeploymentCreate struct {
 // The API performs a full replacement, not a partial update.
 // The provider's Update method must send all current state values.
 type ModelDeploymentUpdate struct {
+	IsPublic       *bool          `json:"is_public,omitempty"`
 	Name           string         `json:"name"`
 	Description    *string        `json:"description,omitempty"` // Optional, can be null
 	SupportedTasks []string       `json:"supported_tasks"`

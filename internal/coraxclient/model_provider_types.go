@@ -1,4 +1,4 @@
-// Copyright (c) Trifork
+// Copyright Trifork 2025, 2026
 
 package coraxclient
 
@@ -7,6 +7,7 @@ type ModelProvider struct {
 	// Links map[string]HateoasLink `json:"_links,omitempty"`
 	Name          string            `json:"name"`
 	ProviderType  string            `json:"provider_type"`
+	IsPublic      bool              `json:"is_public"`
 	Configuration map[string]string `json:"configuration"` // Assuming string to string
 	ID            string            `json:"id"`
 	CreatedAt     string            `json:"created_at"`
@@ -18,6 +19,7 @@ type ModelProvider struct {
 
 // ModelProviderCreate maps to components.schemas.ModelProviderCreate.
 type ModelProviderCreate struct {
+	IsPublic      bool              `json:"is_public"`
 	Name          string            `json:"name"`
 	ProviderType  string            `json:"provider_type"`
 	Configuration map[string]string `json:"configuration"`
@@ -30,6 +32,7 @@ type ModelProviderCreate struct {
 // For a more typical partial update, fields would be pointers.
 // Sticking to the spec for now, which implies full replacement.
 type ModelProviderUpdate struct {
+	IsPublic      *bool             `json:"is_public,omitempty"`
 	ID            string            `json:"id"`            // This is in the API spec for ModelProviderUpdate body, but usually not for PUT body.
 	Name          string            `json:"name"`          // Required in API spec for PUT
 	ProviderType  string            `json:"provider_type"` // Required in API spec for PUT
