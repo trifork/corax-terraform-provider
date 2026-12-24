@@ -11458,7 +11458,8 @@
           "embedding",
           "extraction",
           "speech_to_text",
-          "image_generation"
+          "image_generation",
+          "rerank"
         ],
         "title": "CapabilityType"
       },
